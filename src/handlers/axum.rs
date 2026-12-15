@@ -4,18 +4,19 @@ use axum::{
     extract::{FromRef, FromRequestParts, Request, State},
     http::request::Parts,
     response::{IntoResponse, Response},
-    routing::{get, post},
 };
 #[cfg(feature = "axum")]
 use std::sync::Arc;
 
+#[cfg(feature = "axum")]
+use super::axum_router::AxumRouterBuilder;
 #[cfg(feature = "axum")]
 use crate::BetterAuth;
 #[cfg(feature = "axum")]
 use better_auth_core::AuthSession;
 #[cfg(feature = "axum")]
 use better_auth_core::middleware::BodyLimitConfig;
-use better_auth_core::{AuthError, AuthRequest, AuthResponse, AuthSchema, HttpMethod, core_paths};
+use better_auth_core::{AuthError, AuthRequest, AuthResponse, AuthSchema, HttpMethod};
 
 #[cfg(feature = "axum")]
 type AxumAuthHandlerFuture = std::pin::Pin<Box<dyn std::future::Future<Output = Response> + Send>>;
@@ -35,6 +36,19 @@ pub trait AxumIntegration {
         Self: Sized,
         Arc<BetterAuth<Self::Schema>>: FromRef<S>,
         S: Clone + Send + Sync + 'static;
+
+    /// Start building an Axum router with per-plugin or route-group layers.
+    fn axum_router_builder(self) -> AxumRouterBuilder<Self::Schema, Arc<BetterAuth<Self::Schema>>>
+    where
+        Self: Sized;
+
+    /// Start building an Axum router with a custom state type and per-plugin
+    /// or route-group layers.
+    fn axum_router_builder_with_state<S>(self) -> AxumRouterBuilder<Self::Schema, S>
+    where
+        Self: Sized,
+        Arc<BetterAuth<Self::Schema>>: FromRef<S>,
+        S: Clone + Send + Sync + 'static;
 }
 
 #[cfg(feature = "axum")]
@@ -50,72 +64,24 @@ impl<T: AuthSchema> AxumIntegration for Arc<BetterAuth<T>> {
         Arc<BetterAuth<T>>: FromRef<S>,
         S: Clone + Send + Sync + 'static,
     {
-        // Omit disabled registrations. The fallback applies the same disabled-path
-        // check before HTTP plugins can inspect an unregistered request.
-        let disabled_paths = self.config().disabled_paths.clone();
+        self.axum_router_builder_with_state::<S>().build()
+    }
 
-        let mut router = Router::new();
+    fn axum_router_builder(self) -> AxumRouterBuilder<T, Arc<BetterAuth<T>>> {
+        self.axum_router_builder_with_state::<Arc<BetterAuth<T>>>()
+    }
 
-        // Add status endpoints
-        if !disabled_paths.contains(&core_paths::OK.to_string()) {
-            router = router.route(core_paths::OK, get(create_plugin_handler::<T>()));
-        }
-        if !disabled_paths.contains(&core_paths::ERROR.to_string()) {
-            router = router.route(core_paths::ERROR, get(create_plugin_handler::<T>()));
-        }
-
-        // Add OpenAPI spec endpoint
-        if !disabled_paths.contains(&core_paths::OPENAPI_SPEC.to_string()) {
-            router = router.route(core_paths::OPENAPI_SPEC, get(create_plugin_handler::<T>()));
-        }
-
-        // Add core user management routes
-        if !disabled_paths.contains(&core_paths::UPDATE_USER.to_string()) {
-            router = router.route(core_paths::UPDATE_USER, post(create_plugin_handler::<T>()));
-        }
-        // One Axum route dispatches through all matching plugins.
-        let mut registered = std::collections::HashSet::new();
-        for plugin in self.plugins() {
-            for route in plugin.routes() {
-                // Skip disabled paths
-                if disabled_paths.contains(&route.path)
-                    || !registered.insert((route.method.clone(), route.path.clone()))
-                {
-                    continue;
-                }
-
-                let handler_fn = create_plugin_handler::<T>();
-                match route.method {
-                    HttpMethod::Get => {
-                        router = router.route(&route.path, get(handler_fn.clone()));
-                    }
-                    HttpMethod::Post => {
-                        router = router.route(&route.path, post(handler_fn.clone()));
-                    }
-                    HttpMethod::Put => {
-                        router = router.route(&route.path, axum::routing::put(handler_fn.clone()));
-                    }
-                    HttpMethod::Delete => {
-                        router =
-                            router.route(&route.path, axum::routing::delete(handler_fn.clone()));
-                    }
-                    HttpMethod::Patch => {
-                        router =
-                            router.route(&route.path, axum::routing::patch(handler_fn.clone()));
-                    }
-                    _ => {} // Skip unsupported methods
-                }
-            }
-        }
-
-        router
-            .fallback(create_plugin_handler::<T>())
-            .method_not_allowed_fallback(create_plugin_handler::<T>())
+    fn axum_router_builder_with_state<S>(self) -> AxumRouterBuilder<T, S>
+    where
+        Arc<BetterAuth<T>>: FromRef<S>,
+        S: Clone + Send + Sync + 'static,
+    {
+        AxumRouterBuilder::new(&self)
     }
 }
 
 #[cfg(feature = "axum")]
-fn create_plugin_handler<T: AuthSchema>()
+pub(super) fn create_plugin_handler<T: AuthSchema>()
 -> impl Fn(State<Arc<BetterAuth<T>>>, Request) -> AxumAuthHandlerFuture + Clone {
     |State(auth): State<Arc<BetterAuth<T>>>, req: Request| {
         Box::pin(async move {

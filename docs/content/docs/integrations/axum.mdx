@@ -152,6 +152,35 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 With the router nested under `/auth`, endpoints become `/auth/sign-up/email`, `/auth/get-session`, etc.
 
+### Layering Specific Plugins or Route Groups
+
+Use `axum_router_builder()` or `axum_router_builder_with_state::<AppState>()` when you need an Axum or Tower layer on a subset of Better Auth routes without matching request paths manually in a global middleware:
+
+```rust
+use axum::{Router, middleware};
+use better_auth::integrations::axum::AxumIntegration;
+use better_auth::prelude::HttpMethod;
+
+let auth_router = auth
+    .clone()
+    .axum_router_builder_with_state::<AppState>()
+    .layer_plugin(
+        "admin",
+        middleware::from_fn_with_state(state.clone(), admin_boundary),
+    )
+    .layer_routes(
+        |route| route.method() == &HttpMethod::Post && route.path().starts_with("/sign-in/"),
+        sign_in_layer,
+    )
+    .build();
+
+let app = Router::new()
+    .nest("/auth", auth_router)
+    .with_state(state);
+```
+
+`layer_plugin` matches routes declared by `AuthPlugin::name` (such as `"admin"` or `"oauth"`), `layer_core` targets the built-in core endpoints, and `layer_routes` matches any predicate over `AxumRoute`. Disabled paths, unknown routes, and disallowed HTTP methods continue through Better Auth's fallback handlers without invoking route-group layers. When `skip_trailing_slashes` is enabled, trailing-slash aliases share the same layered handlers.
+
 ## Session Extractors
 
 Better Auth provides Axum extractors that validate persisted sessions through the session manager. Expired or inactive sessions are rejected, and eligible sessions are refreshed. `OptionalSession` returns `None` for missing or invalid credentials and propagates database failures. API key session emulation applies to auth plugin routes; business routes that accept machine credentials must call API key verification explicitly.
