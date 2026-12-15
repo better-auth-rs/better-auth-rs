@@ -17,10 +17,17 @@ run_stage() {
       ;;
     format) cargo fmt --all -- --check ;;
     lint-default) cargo clippy --workspace --locked -- -D warnings ;;
-    lint-features) cargo clippy --workspace --locked --features axum,seaorm2,redis-cache -- -D warnings ;;
+    lint-features)
+      cargo clippy --workspace --locked --features axum,seaorm2,redis-cache -- -D warnings
+      cargo clippy -p better-auth-core --locked --no-default-features -- -D warnings
+      cargo clippy -p better-auth-core --locked --no-default-features --features rust_icu -- -D warnings
+      cargo clippy -p better-auth-core --locked --no-default-features --features icu_collator,rust_icu -- -D warnings
+      ;;
     workspace-tests)
       cargo build --workspace --locked --tests --profile test --features axum,seaorm2,redis-cache --keep-going
       cargo test --workspace --locked --features axum,seaorm2,redis-cache --no-fail-fast
+      cargo test -p better-auth-core --locked --no-default-features --lib -- memory_sort::
+      cargo test -p better-auth-core --locked --no-default-features --features rust_icu --lib -- sorting::
       cargo test --locked -p better-auth-seaorm --lib store::api_keys::cleanup_tests:: -- --ignored --test-threads=1
       cargo test --locked -p better-auth-seaorm --lib -- store::plugin_records::shared_column_contract_tests:: store::db_error::tests:: --ignored --test-threads=1
       ;;
@@ -65,7 +72,10 @@ run_stage() {
       cargo test --locked --features axum,seaorm2,redis-cache --test axum_session_tests --test axum_integration_tests || column_status=1
       return "$column_status"
       ;;
-    rustls) cargo check -p better-auth --locked --no-default-features --features rustls,axum,seaorm2,redis-cache ;;
+    rustls)
+      cargo check -p better-auth --locked --no-default-features --features rustls,axum,seaorm2,redis-cache
+      cargo check -p better-auth --locked --no-default-features --features rustls,icu_collator,axum,seaorm2,redis-cache
+      ;;
     rustdoc) RUSTDOCFLAGS="-D warnings" cargo doc --workspace --locked --no-deps --features axum,seaorm2,redis-cache ;;
     consumer)
       cargo clippy --locked -p better-auth-core -p better-auth-cli -p better-auth-seaorm-macros -p better-auth-seaorm -- -D warnings

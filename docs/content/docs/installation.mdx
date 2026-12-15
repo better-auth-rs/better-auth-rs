@@ -20,7 +20,7 @@ Follow the [quick-start guide](/docs/quick-start) to generate entities, initiali
 
 Builds require OpenSSL 3.0 or newer, including its development headers. OIDC ML-DSA verification requires OpenSSL 3.5 or newer. The `rustls` feature changes HTTP transport and retains this signature-verification dependency. The development shell supplies OpenSSL.
 
-Memory string sorting uses ICU 78.3 through the pre-generated `rust_icu` bindings. The development shell supplies ICU and sets `RUST_ICU_MAJOR_VERSION_NUMBER=78` and `RUST_ICU_LINK_SEARCH_DIR` to its library directory. Outside that shell, install ICU 78.3 and set these variables before running Cargo. The linked `icuuc`, `icui18n`, and `icudata` libraries must also be available when the application runs. Bindgen and Clang are not required.
+Memory string sorting defaults to the pure-Rust `icu_collator` backend (ICU4X), which requires no system ICU libraries or extra environment variables. For exact ICU4C collation parity on unpaired UTF-16 surrogates, enable the optional `rust_icu` feature instead (when both features are enabled, `rust_icu` takes precedence). The `rust_icu` backend links system ICU 78.3 through pre-generated bindings (`RUST_ICU_MAJOR_VERSION_NUMBER=78` and `RUST_ICU_LINK_SEARCH_DIR`, plus runtime `icuuc`, `icui18n`, and `icudata`; the development shell provides these automatically and Bindgen/Clang are not required).
 
 ## Feature flags
 
@@ -28,14 +28,16 @@ Memory string sorting uses ICU 78.3 through the pre-generated `rust_icu` binding
 | --- | --- |
 | `native-tls` | Default TLS backend for outbound HTTP |
 | `rustls` | Alternative TLS backend; use `default-features = false` |
+| `icu_collator` | Default pure-Rust ICU4X collation backend for memory string sorting |
+| `rust_icu` | Optional system ICU4C collation backend for exact raw UTF-16 surrogate parity |
 | `axum` | Route mounting and session extractors |
 | `seaorm2` | SeaORM store and entity derives |
 | `redis-cache` | Standalone asynchronous Redis cache adapter |
 
-Select exactly one TLS backend. For Rustls:
+Select exactly one TLS backend. For Rustls with the pure-Rust collator:
 
 ```toml
-better-auth = { version = "1.0.0-alpha.5", git = "https://github.com/better-auth-rs/better-auth-rs", branch = "master", default-features = false, features = ["rustls", "axum", "seaorm2"] }
+better-auth = { version = "1.0.0-alpha.5", git = "https://github.com/better-auth-rs/better-auth-rs", branch = "master", default-features = false, features = ["rustls", "icu_collator", "axum", "seaorm2"] }
 ```
 
 The cache adapters are standalone utilities. Enabling `redis-cache` does not change session persistence or register a session cache.

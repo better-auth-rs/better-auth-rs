@@ -33,7 +33,7 @@ sha3 = "0.12.0"
 chacha20poly1305 = "0.11.0"
 josekit = "0.10.3"
 # Sub-crates
-better-auth-core = { version = "1.0.0-alpha.5", path = "crates/core" }
+better-auth-core = { version = "1.0.0-alpha.5", path = "crates/core", default-features = false }
 better-auth-api = { version = "1.0.0-alpha.5", path = "crates/api", default-features = false }
 better-auth-macros = { version = "1.0.0-alpha.5", path = "crates/derive", package = "better-auth-macros" }
 better-auth-seaorm = { version = "1.0.0-alpha.5", path = "crates/seaorm" }
@@ -96,9 +96,11 @@ quote = "1"
 syn = { version = "2", features = ["full"] }
 
 [features]
-default = ["native-tls"]
+default = ["native-tls", "icu_collator"]
 native-tls = ["better-auth-api/native-tls"]
 rustls = ["better-auth-api/rustls"]
+icu_collator = ["better-auth-core/icu_collator"]
+rust_icu = ["better-auth-core/rust_icu"]
 axum = [
     "dep:axum",
     "dep:tower",
