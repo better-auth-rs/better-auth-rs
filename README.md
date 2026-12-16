@@ -2,6 +2,8 @@
 
 Authentication for Rust with Axum integration and application-owned SeaORM entities. The compatibility target is `better-auth@1.7.6`: routes, payloads, cookies, and errors follow the upstream TypeScript runtime.
 
+For native applications and browser Wasm, use the separate [Rust HTTP client](crates/client). It supports email registration and sign-in, cookie sessions, social sign-in and JSON plugin routes without linking the server.
+
 > [!WARNING]
 > Version `1.0.0-alpha.5` is in development. Public Rust APIs and database schemas can change between alpha releases.
 

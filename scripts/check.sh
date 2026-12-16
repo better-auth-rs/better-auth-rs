@@ -19,6 +19,7 @@ run_stage() {
     lint-default) cargo clippy --workspace --locked -- -D warnings ;;
     lint-features)
       cargo clippy --workspace --locked --features axum,seaorm2,redis-cache -- -D warnings
+      cargo clippy -p better-auth-client --locked --target wasm32-unknown-unknown -- -D warnings
       cargo clippy -p better-auth-core --locked --no-default-features -- -D warnings
       cargo clippy -p better-auth-core --locked --no-default-features --features rust_icu -- -D warnings
       cargo clippy -p better-auth-core --locked --no-default-features --features icu_collator,rust_icu -- -D warnings
@@ -75,6 +76,7 @@ run_stage() {
     rustls)
       cargo check -p better-auth --locked --no-default-features --features rustls,axum,seaorm2,redis-cache
       cargo check -p better-auth --locked --no-default-features --features rustls,icu_collator,axum,seaorm2,redis-cache
+      cargo check -p better-auth-client --locked --no-default-features --features rustls
       ;;
     rustdoc) RUSTDOCFLAGS="-D warnings" cargo doc --workspace --locked --no-deps --features axum,seaorm2,redis-cache ;;
     consumer)

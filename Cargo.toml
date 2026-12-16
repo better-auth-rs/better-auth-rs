@@ -11,7 +11,7 @@ workspace = true
 
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/api", "crates/derive", "crates/seaorm", "crates/seaorm-macros", "crates/schema-registry", "crates/cli"]
+members = ["crates/core", "crates/api", "crates/derive", "crates/seaorm", "crates/seaorm-macros", "crates/schema-registry", "crates/cli", "crates/client"]
 exclude = ["examples/sqlx-custom-entities", "examples/fullstack/backend", "compat-tests/rust-server"]
 
 [workspace.package]
@@ -81,6 +81,12 @@ totp-rs = { version = "5", features = ["gen_secret", "otpauth"] }
 
 # HTTP client
 reqwest = { version = "0.12", default-features = false, features = ["json"] }
+
+# Browser Fetch
+js-sys = "0.3.90"
+wasm-bindgen = "0.2.113"
+wasm-bindgen-futures = "0.4.63"
+web-sys = "0.3.90"
 
 # Web frameworks
 axum = "0.8"

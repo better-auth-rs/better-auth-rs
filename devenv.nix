@@ -9,6 +9,7 @@
   languages.rust = {
     enable = true;
     channel = "stable";
+    targets = [ "wasm32-unknown-unknown" ];
   };
 
   scripts.check.exec = "./scripts/check.sh";

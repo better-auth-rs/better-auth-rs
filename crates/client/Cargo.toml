@@ -1,0 +1,38 @@
+[package]
+name = "better-auth-client"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+description = "Cookie-based Better Auth HTTP client for native Rust and browser WebAssembly"
+repository = { workspace = true }
+
+[lints]
+workspace = true
+
+[features]
+default = ["native-tls"]
+native-tls = ["reqwest/default-tls"]
+rustls = ["reqwest/rustls-tls"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+url = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+reqwest = { workspace = true, features = ["cookies"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true, features = [
+    "AbortController", "AbortSignal", "Headers", "RequestCache", "RequestCredentials",
+    "RequestInit", "RequestRedirect", "Response", "Window",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+axum = { workspace = true }
+better-auth = { path = "../..", features = ["axum"] }
+tokio = { workspace = true }
