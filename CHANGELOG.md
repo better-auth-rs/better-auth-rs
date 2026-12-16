@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+## [1.0.0-alpha.6](https://github.com/better-auth-rs/better-auth-rs/compare/v1.0.0-alpha.5...v1.0.0-alpha.6) - 2026-12-16
+
+### Features
+
+- add per-plugin and route-group router builder
+
+- support configurable icu_collator and rust_icu backends
+
+- add a Better Auth HTTP client for native Rust and browser Wasm
+
 ## [1.0.0-alpha.5](https://github.com/better-auth-rs/better-auth-rs/compare/v1.0.0-alpha.4...v1.0.0-alpha.5) - 2026-10-21
 
 ### Bug Fixes
